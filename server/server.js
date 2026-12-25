@@ -10,7 +10,6 @@ const nodemailer = require("nodemailer");
 
 const app = express();
 
-
 const transporter = nodemailer.createTransport({
     host: "smtp.mail.ru",
     port: 465,
@@ -204,33 +203,17 @@ app.post("/register", async (req, res) => {
         const verificationLink =
             `http://localhost:3000/verify?token=${verificationToken}`;
 
-        try {
-            await transporter.sendMail({
-                from: process.env.EMAIL_USER,
+        transporter.sendMail({
+            from: process.env.EMAIL_USER,
+            to: email,
+            subject: "Подтверждение регистрации",
+            html: `<a href="${verificationLink}">Подтвердить почту</a>`
+        }).catch(error => {
+            console.error("Email sending error:", error);
+        });
 
-                to: normalizedEmail,
-                subject: "Подтверждение регистрации",
-                html: `
-                    <h2>Здравствуйте, ${name}!</h2>
-                    <p>Для подтверждения email перейдите по ссылке:</p>
-                    <a href="${verificationLink}">
-                        Подтвердить email
-                    </a>
-                `
-            });
-        } catch (emailError) {
-            // Если письмо не отправилось, удаляем созданного пользователя
-            users = users.filter((user) => user.id !== newUser.id);
-
-            console.error("Email sending error:", emailError);
-
-            return res.status(500).json({
-                message: "Не удалось отправить письмо. Попробуйте позже."
-            });
-        }
-
-        res.status(201).json({
-            message: "Регистрация успешна. Проверьте свою почту."
+        return res.status(201).json({
+            message: "Регистрация успешна. Проверьте почту."
         });
 
     } catch (error) {
@@ -288,13 +271,7 @@ app.post("/login", async (req, res) => {
     }
 
     // Note: сравниваем введённый пароль с сохранённым хэшем
-    //const isPasswordValid = await bcrypt.compare(password, user.password);
-
-    const isPasswordValid = user.password.startsWith("$2")
-        ? await bcrypt.compare(password, user.password)
-        : password === user.password;
-
-
+    const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
         return res.status(401).json({
