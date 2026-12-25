@@ -1,74 +1,85 @@
-import {useState} from "react";
+import {useEffect, useState} from "react";
+import useServer from "./useServer.jsx";
 
 function useUsers() {
-    // Тестовые данные
-    const INITIAL_USERS = [
-        {
-            id: 1,
-            name: 'Алексей Смирнов',
-            role: 'Разработчик',
-            email: 'a.smirnov@example.com',
-            status: 'active',
-            exactDate: '23 дек 2026, 19:40'
-        },
-        {
-            id: 2,
-            name: 'Елена Ковалева',
-            role: 'Менеджер проектов',
-            email: 'e.kovaleva@example.com',
-            status: 'active',
-            exactDate: '23 дек 2026, 19:45'
-        },
-        {
-            id: 3,
-            name: 'Нина Симонова',
-            role: 'Аналитик',
-            email: 'n.simonova@example.com',
-            status: 'blocked',
-            exactDate: '02 дек 2026, 14:15'
-        },
-        {
-            id: 4,
-            name: 'Дмитрий Волков',
-            role: 'Дизайнер',
-            email: 'd.volkov@example.com',
-            status: 'unverified',
-            exactDate: '23 дек 2026, 17:30'
-        }
-    ];
-    const [users, setUsers] = useState(INITIAL_USERS);
 
-    function blockUsers (selectedIds) {
-        setUsers((prev) =>
-            prev.map((user) =>
-                selectedIds.includes(user.id)
-                    ? { ...user, status: 'blocked' }
-                    : user
-            )
-        );
+    const [users, setUsers] = useState([]);
+    const {authorizedFetch} = useServer();
+
+    useEffect(() => {
+        authorizedFetch("http://localhost:3000/users")
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error("Failed to fetch users");
+                }
+
+                return response.json();
+            })
+            .then((data) => {
+                setUsers(data);
+            })
+            .catch((error) => {
+                console.error("Error loading users:", error);
+            });
+    }, []);
+
+
+    async function updateUsers(url, options = {}) {
+        try {
+            const response = await authorizedFetch(url, options);
+
+            if (!response.ok) {
+                throw new Error("Request failed");
+            }
+
+            const data = await response.json();
+            setUsers(data);
+        } catch (error) {
+            console.error("Server error:", error);
+            throw error;
+        }
+    }
+
+    function blockUsers(selectedIds) {
+        return updateUsers("http://localhost:3000/users/status", {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                selectedIds,
+                status: "blocked",
+            }),
+        });
     }
 
     function unblockUsers(selectedIds) {
-        setUsers((prev) =>
-            prev.map((user) =>
-                selectedIds.includes(user.id)
-                    ? {...user, status: 'active'}
-                    : user
-            )
-        );
+        return updateUsers("http://localhost:3000/users/status", {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                selectedIds,
+                status: "active",
+            }),
+        });
     }
 
     function deleteUsers(selectedIds) {
-        setUsers((prev) =>
-            prev.filter((user) => !selectedIds.includes(user.id))
-        );
-
+        return updateUsers("http://localhost:3000/users", {
+            method: "DELETE",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({selectedIds}),
+        });
     }
 
     function deleteUnverifiedUsers() {
-        setUsers((prev) =>
-            prev.filter((user) => user.status !== 'unverified')
-        );
+        return updateUsers("http://localhost:3000/users/unverified", {
+            method: "DELETE",
+        });
     }
 
     return {

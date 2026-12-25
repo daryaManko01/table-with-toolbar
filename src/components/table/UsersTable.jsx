@@ -1,4 +1,4 @@
-import {useState, useRef, useEffect} from 'react';
+import { useState } from 'react';
 import Container from 'react-bootstrap/Container';
 import Table from 'react-bootstrap/Table';
 import Form from 'react-bootstrap/Form';
@@ -7,7 +7,7 @@ import OverlayTrigger from 'react-bootstrap/OverlayTrigger';
 import Tooltip from 'react-bootstrap/Tooltip';
 import InputGroup from 'react-bootstrap/InputGroup';
 import useUsers from "../../hooks/useUsersState.jsx";
-
+import { useNotification } from "../../context/NotificationContext.jsx";
 
 // Формирование уникального ключа
 function getUniqIdValue(user) {
@@ -17,6 +17,8 @@ function getUniqIdValue(user) {
 function UsersTable() {
     const [selectedIds, setSelectedIds] = useState([]);
     const [filter, setFilter] = useState('');
+
+    const { showNotification } = useNotification();
 
     const {
         blockUsers,
@@ -31,7 +33,7 @@ function UsersTable() {
         (user) =>
             user.name.toLowerCase().includes(filter.toLowerCase()) ||
             user.email.toLowerCase().includes(filter.toLowerCase())
-    );
+    ).sort((a, b) => a.email.localeCompare(b.email));
 
     // Количество выбранных пользователей в отфильтрованной таблице
     const selectedFilteredCount = filteredUsers.filter(
@@ -70,33 +72,54 @@ function UsersTable() {
     };
 
     // Заблокировать выбранных
-    const handleBlock = () => {
-        blockUsers(selectedIds);
-        setSelectedIds([]);
+    const handleBlock = async () => {
+        try {
+            await blockUsers(selectedIds);
+            setSelectedIds([]);
+            showNotification("Пользователи заблокированы");
+        } catch (error) {
+            showNotification("Не удалось заблокировать пользователей", "error");
+        }
     };
 
     // Разблокировать выбранных
-    const handleUnblock = () => {
-        unblockUsers(selectedIds);
-        setSelectedIds([]);
+    const handleUnblock = async () => {
+        try {
+            await unblockUsers(selectedIds);
+            setSelectedIds([]);
+            showNotification("Пользователи разблокированы");
+        } catch (error) {
+            showNotification("Не удалось разблокировать пользователей", "error");
+        }
     };
 
     // Удалить выбранных
-    const handleDeleteSelected = () => {
-        deleteUsers(selectedIds);
-        setSelectedIds([]);
+    const handleDeleteSelected = async () => {
+        try {
+            await deleteUsers(selectedIds);
+            setSelectedIds([]);
+            showNotification("Пользователи удалены");
+        } catch (error) {
+            showNotification("Не удалось удалить пользователей", "error");
+        }
     };
 
     // Удалить всех неподтвержденных
-    const handleDeleteUnverified = () => {
+    const handleDeleteUnverified = async () => {
+        try {
+            await deleteUnverifiedUsers();
 
-        deleteUnverifiedUsers();
-        setSelectedIds((prev) =>
-            prev.filter(
-                (id) =>
-                    users.find((user) => user.id === id)?.status !== 'unverified'
-            )
-        );
+            setSelectedIds((prev) =>
+                prev.filter(
+                    (id) =>
+                        users.find((user) => user.id === id)?.status !== 'unverified'
+                )
+            );
+
+            showNotification("Неподтверждённые пользователи удалены");
+        } catch (error) {
+            showNotification("Не удалось удалить пользователей", "error");
+        }
     };
 
     // Отображение статуса
@@ -214,7 +237,7 @@ function UsersTable() {
                     </div>
 
                     {/* Поле фильтра */}
-                    <div style={{maxWidth: '240px', width: '100%'}}>
+                    <div style={{ maxWidth: '240px', width: '100%' }}>
                         <InputGroup size="sm">
 
                             <InputGroup.Text className="bg-white border-end-0 text-muted">
@@ -296,9 +319,9 @@ function UsersTable() {
                                     </td>
 
                                     <td>
-                                            <span className="text-muted text-nowrap">
-                                                {user.exactDate}
-                                            </span>
+                                        <span className="text-muted text-nowrap">
+                                            {user.exactDate}
+                                        </span>
                                     </td>
 
                                 </tr>
@@ -315,6 +338,7 @@ function UsersTable() {
                                     </td>
                                 </tr>
                             )}
+
                         </tbody>
                     </Table>
                 </div>

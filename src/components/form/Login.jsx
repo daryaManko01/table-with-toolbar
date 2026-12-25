@@ -4,6 +4,7 @@ import Button from 'react-bootstrap/Button';
 import FloatingLabel from 'react-bootstrap/FloatingLabel';
 import InputGroup from 'react-bootstrap/InputGroup';
 import useServer from "../../hooks/useServer.jsx";
+import { useNotification } from "../../context/NotificationContext.jsx";
 
 function Login({ logUser }) {
 
@@ -12,24 +13,46 @@ function Login({ logUser }) {
         userRegister
     } = useServer();
 
+    const { showNotification } = useNotification();
+
     const [showPassword, setShowPassword] = useState(false);
     const [isRegister, setIsRegister] = useState(false);
-    const [login, setLogin] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [name, setName] = useState('');
+    const [role, setRole] = useState('');
 
     async function clickLogin(e) {
         e.preventDefault();
 
-        const logg = await logIn(login, password);
-        logUser(logg);
+        try {
+            const logg = await logIn(email, password);
+
+            if (logg) {
+                logUser(logg);
+                showNotification("Вы успешно вошли в систему!");
+            }
+        } catch (error) {
+            showNotification(error.message, "error");
+        }
     }
 
     async function clickRegister(e) {
         e.preventDefault();
 
-        const response = await userRegister(login, password, email);
-        setIsRegister(!response);
+        try {
+            const response = await userRegister(name, password, email, role);
+
+            if (response) {
+                showNotification("Регистрация прошла успешно!");
+                setIsRegister(false);
+                setPassword('');
+            } else {
+                showNotification("Не удалось зарегистрироваться", "error");
+            }
+        } catch (error) {
+            showNotification(error.message || "Ошибка регистрации", "error");
+        }
     }
 
     return (
@@ -45,24 +68,24 @@ function Login({ logUser }) {
                 }
             >
 
-                {/* Логин */}
+                {/* Почта */}
                 <InputGroup className="mb-3">
                     <FloatingLabel
-                        controlId="floatingEmail"
-                        label="Логин"
+                        controlId="floatingLogin"
+                        label="Почта"
                     >
                         <Form.Control
-                            type="text"
-                            placeholder="Логин"
+                            type="email"
+                            placeholder="Почта"
                             className="border-end-0 shadow-none"
                             required
-                            value={login}
-                            onChange={(e) => setLogin(e.target.value)}
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
                         />
                     </FloatingLabel>
 
                     <InputGroup.Text className="bg-white border-start-0 text-muted">
-                        <i className="bi bi-person-fill"></i>
+                        <i className="bi bi-envelope-fill"></i>
                     </InputGroup.Text>
                 </InputGroup>
 
@@ -89,38 +112,53 @@ function Login({ logUser }) {
                     >
                         <i
                             className={`bi ${
-                                showPassword
-                                    ? 'bi-eye-slash-fill'
-                                    : 'bi-eye-fill'
-                            }`}
+    showPassword
+        ? 'bi-eye-slash-fill'
+        : 'bi-eye-fill'
+}`}
                         ></i>
                     </InputGroup.Text>
                 </InputGroup>
 
-                {/* Почта при регистрации */}
+                {/* Имя при регистрации */}
                 {isRegister && (
                     <InputGroup className="mb-3">
                         <FloatingLabel
                             controlId="floatingName"
-                            label="Почта"
+                            label="Имя"
                         >
                             <Form.Control
-                                type="email"
-                                placeholder="Почта"
-                                className="border-end-0 shadow-none"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
+                                type="text"
+                                placeholder="Имя"
+                                className="shadow-none"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
                                 required
                             />
                         </FloatingLabel>
-
-                        <InputGroup.Text className="bg-white border-start-0 text-muted">
-                            <i className="bi bi-envelope-fill"></i>
-                        </InputGroup.Text>
                     </InputGroup>
                 )}
 
-                {/* Кнопка входа */}
+                {/* Роль при регистрации */}
+                {isRegister && (
+                    <InputGroup className="mb-3">
+                        <FloatingLabel
+                            controlId="floatingRole"
+                            label="Роль"
+                        >
+                            <Form.Control
+                                type="text"
+                                placeholder="Роль"
+                                className="shadow-none"
+                                value={role}
+                                onChange={(e) => setRole(e.target.value)}
+                                required
+                            />
+                        </FloatingLabel>
+                    </InputGroup>
+                )}
+
+                {/* Кнопка */}
                 <Button
                     type="submit"
                     className="w-100 py-2 fw-medium border-0 mt-2"

@@ -1,3 +1,4 @@
+
 import Login from "../form/Login.jsx";
 import Container from "react-bootstrap/Container";
 import Row from "react-bootstrap/Row";
@@ -6,24 +7,49 @@ import Header from "../header/Header.jsx";
 import Img from "../../assets/image.png";
 import Image from "react-bootstrap/Image";
 import UsersTable from "../table/UsersTable.jsx";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNotification } from "../../context/NotificationContext.jsx";
 
 function App() {
+    const [user, setUser] = useState(() => {
+        const savedUser = sessionStorage.getItem("user");
 
-    // Авторизация прошла успешно
-    const [isUserLogged, setUserLogged] = useState(false);
+        try {
+            return savedUser ? JSON.parse(savedUser) : null;
+        } catch {
+            sessionStorage.removeItem("user");
+            return null;
+        }
+    });
 
-    if (isUserLogged) {
-        return (
-            <UsersTable />
-        );
+    const { showNotification } = useNotification();
+
+    function handleLogin(user) {
+        setUser(user);
+        sessionStorage.setItem("user", JSON.stringify(user));
+    }
+
+    useEffect(() => {
+        function handleLogout() {
+            setUser(null);
+            sessionStorage.removeItem("user");
+            showNotification("Сессия завершена. Войдите снова.", "error");
+        }
+
+        window.addEventListener("auth:logout", handleLogout);
+
+        return () => {
+            window.removeEventListener("auth:logout", handleLogout);
+        };
+    }, [showNotification]);
+
+    if (user !== null) {
+        return <UsersTable />;
     }
 
     return (
         <Container fluid className="min-vh-100 px-0">
             <Row className="min-vh-100 g-0">
-
-                {/* Левая часть с формой */}
                 <Col
                     xs={12}
                     md={6}
@@ -35,18 +61,17 @@ function App() {
 
                     <div
                         className="my-auto mx-auto w-100 py-4"
-                        style={{ maxWidth: '380px' }}
+                        style={{ maxWidth: "380px" }}
                     >
-                        <Login logUser={setUserLogged} />
+                        <Login logUser={handleLogin} />
                     </div>
                 </Col>
 
-                {/* Правая часть с изображением */}
                 <Col
                     xs={12}
                     md={6}
                     className="bg-primary position-relative"
-                    style={{ minHeight: '250px' }}
+                    style={{ minHeight: "250px" }}
                 >
                     <Image
                         src={Img}
@@ -54,8 +79,6 @@ function App() {
                         className="w-100 h-100 object-fit-cover position-absolute top-0 start-0"
                     />
                 </Col>
-
-
             </Row>
         </Container>
     );
