@@ -1,13 +1,14 @@
-import {useEffect, useState} from "react";
+import { useEffect, useState } from "react";
 import useServer from "./useServer.jsx";
 
-function useUsers() {
+const API_URL = import.meta.env.VITE_API_URL;
 
+function useUsers() {
     const [users, setUsers] = useState([]);
-    const {authorizedFetch} = useServer();
+    const { authorizedFetch } = useServer();
 
     useEffect(() => {
-        authorizedFetch("http://localhost:3000/users")
+        authorizedFetch(`${API_URL}/users`)
             .then((response) => {
                 if (!response.ok) {
                     throw new Error("Failed to fetch users");
@@ -22,7 +23,6 @@ function useUsers() {
                 console.error("Error loading users:", error);
             });
     }, []);
-
 
     async function updateUsers(url, options = {}) {
         try {
@@ -41,7 +41,7 @@ function useUsers() {
     }
 
     function blockUsers(selectedIds) {
-        return updateUsers("http://localhost:3000/users/status", {
+        return updateUsers(`${API_URL}/users/status`, {
             method: "PATCH",
             headers: {
                 "Content-Type": "application/json",
@@ -54,7 +54,7 @@ function useUsers() {
     }
 
     function unblockUsers(selectedIds) {
-        return updateUsers("http://localhost:3000/users/status", {
+        return updateUsers(`${API_URL}/users/status`, {
             method: "PATCH",
             headers: {
                 "Content-Type": "application/json",
@@ -67,17 +67,17 @@ function useUsers() {
     }
 
     function deleteUsers(selectedIds) {
-        return updateUsers("http://localhost:3000/users", {
+        return updateUsers(`${API_URL}/users`, {
             method: "DELETE",
             headers: {
                 "Content-Type": "application/json",
             },
-            body: JSON.stringify({selectedIds}),
+            body: JSON.stringify({ selectedIds }),
         });
     }
 
     function deleteUnverifiedUsers() {
-        return updateUsers("http://localhost:3000/users/unverified", {
+        return updateUsers(`${API_URL}/users/unverified`, {
             method: "DELETE",
         });
     }
@@ -88,7 +88,7 @@ function useUsers() {
         deleteUsers,
         deleteUnverifiedUsers,
         users,
-    }
+    };
 }
 
 export default useUsers;

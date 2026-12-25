@@ -1,7 +1,6 @@
-function useServer() {
-    // Адрес Express-сервера
-    const SERVER_URL = "http://localhost:3000";
+const SERVER_URL = import.meta.env.VITE_API_URL;
 
+function useServer() {
     // Вход в систему
     async function logIn(email, password) {
         const response = await fetch(`${SERVER_URL}/login`, {
@@ -22,40 +21,34 @@ function useServer() {
             throw new Error(data.message || "Ошибка входа");
         }
 
-        // Возвращаем объект пользователя
         return data.user;
     }
 
     // Регистрация пользователя
     async function userRegister(name, password, email, role) {
-        try {
-            const response = await fetch(`${SERVER_URL}/register`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    name,
-                    password,
-                    email,
-                    role
-                }),
-            });
+        const response = await fetch(`${SERVER_URL}/register`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                name,
+                password,
+                email,
+                role,
+            }),
+        });
 
-            const data = await response.json();
+        const data = await response.json();
 
-            if (!response.ok) {
-                throw new Error(data.message || "Ошибка регистрации");
-            }
-
-            return true;
-
-        } catch (error) {
-            console.error("Registration error:", error);
-            return false;
+        if (!response.ok) {
+            throw new Error(data.message || "Ошибка регистрации");
         }
+
+        return true;
     }
 
+    // Запросы, требующие авторизации
     async function authorizedFetch(url, options = {}) {
         const response = await fetch(url, {
             ...options,
@@ -69,10 +62,11 @@ function useServer() {
             window.dispatchEvent(
                 new CustomEvent("auth:logout", {
                     detail: {
-                        message: response.status === 403
-                            ? "Ваш аккаунт заблокирован"
-                            : "Сессия завершена. Войдите снова."
-                    }
+                        message:
+                            response.status === 403
+                                ? "Ваш аккаунт заблокирован"
+                                : "Сессия завершена. Войдите снова.",
+                    },
                 })
             );
         }
@@ -83,7 +77,7 @@ function useServer() {
     return {
         logIn,
         userRegister,
-        authorizedFetch
+        authorizedFetch,
     };
 }
 
