@@ -140,13 +140,16 @@ app.get("/users", checkUser, async (req, res) => {
 
 
 // Блокировка и разблокировка пользователей
+// Блокировка и разблокировка пользователей
 app.patch("/users/status", checkUser, async (req, res) => {
     try {
         const { selectedIds, status } = req.body;
 
         if (!Array.isArray(selectedIds) ||
             !["active", "blocked"].includes(status)) {
-            return res.status(400).json({ message: "Некорректные данные" });
+            return res.status(400).json({
+                message: "Некорректные данные"
+            });
         }
 
         await pool.query(
@@ -156,6 +159,23 @@ app.patch("/users/status", checkUser, async (req, res) => {
             [status, selectedIds]
         );
 
+        // Проверяем, заблокировал ли администратор сам себя
+        if (status === "blocked" && selectedIds.includes(req.user.id)) {
+            return req.session.destroy((error) => {
+                if (error) {
+                    return res.status(500).json({
+                        message: "Ошибка завершения сессии"
+                    });
+                }
+
+                res.clearCookie("connect.sid", { path: "/" });
+
+                return res.status(403).json({
+                    message: "Ваш аккаунт заблокирован"
+                });
+            });
+        }
+
         // Получаем полный обновлённый список
         const result = await pool.query(
             `SELECT id, name, email, role, status,
@@ -164,11 +184,13 @@ app.patch("/users/status", checkUser, async (req, res) => {
              ORDER BY exact_date DESC`
         );
 
-
         res.json(result.rows);
+
     } catch (error) {
         console.error("Update users error:", error);
-        res.status(500).json({ message: "Ошибка изменения статуса" });
+        res.status(500).json({
+            message: "Ошибка изменения статуса"
+        });
     }
 });
 
