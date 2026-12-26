@@ -1,4 +1,4 @@
-const SERVER_URL = import.meta.env.VITE_API_URL;
+const SERVER_URL = "";
 
 function useServer() {
     // Вход в систему

@@ -54,24 +54,12 @@ app.use(session({
         httpOnly: true,
         maxAge: 1000 * 60 * 60,
         secure: process.env.NODE_ENV === "production",
-        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
+        sameSite: "lax"
     }
 }));
-
-
-app.use(express.json());
-app.use(session({
-
-    //секретный ключ для шифрования пользователей
-    secret: process.env.SESSION_SECRET,
-
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-        httpOnly: true,
-        maxAge: 1000 * 60 * 60
-    }
-}));
+if (process.env.NODE_ENV === "production") {
+    app.set("trust proxy", 1);
+}
 
 //функция проверки вызывается перед тем как дойти до основного эндпоинта
 //Проверка авторизации пользователя
@@ -490,6 +478,13 @@ app.post("/logout", (req, res) => {
     });
 });
 
+// Раздача frontend
+app.use(express.static(path.join(__dirname, "../dist")));
+
+// Возвращаем React-приложение для остальных GET-запросов
+app.get("/{*splat}", (req, res) => {
+    res.sendFile(path.join(__dirname, "../dist/index.html"));
+});
 
 const PORT = process.env.PORT || 3000;
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import useServer from "./useServer.jsx";
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = "";
 
 function useUsers() {
     const [users, setUsers] = useState([]);
