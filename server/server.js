@@ -3,7 +3,7 @@ const cors = require("cors");
 const bcrypt = require("bcryptjs");
 const session = require("express-session");
 const crypto = require("crypto");
-const nodemailer = require("nodemailer");
+const { google } = require("googleapis");
 const { Pool } = require("pg");
 const path = require("path");
 
@@ -23,16 +23,18 @@ const app = express();
 if (process.env.NODE_ENV === "production") {
     app.set("trust proxy", 1);
 }
+const oauth2Client = new google.auth.OAuth2(
+    process.env.GOOGLE_CLIENT_ID,
+    process.env.GOOGLE_CLIENT_SECRET
+);
 
-// Настройки почты
-const transporter = nodemailer.createTransport({
-    host: "smtp.mail.ru",
-    port: 465,
-    secure: true,
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-    }
+oauth2Client.setCredentials({
+    refresh_token: process.env.GOOGLE_REFRESH_TOKEN
+});
+
+const gmail = google.gmail({
+    version: "v1",
+    auth: oauth2Client
 });
 
 // Разрешаем запросы от frontend
@@ -272,12 +274,11 @@ app.post("/register", async (req, res) => {
             `${process.env.SERVER_URL}/verify?token=${verificationToken}`;
 
         // Отправляем письмо асинхронно
-        transporter.sendMail({
-            from: process.env.EMAIL_USER,
-            to: normalizedEmail,
-            subject: "Подтверждение регистрации",
-            html: `<a href="${verificationLink}">Подтвердить почту</a>`
-        }).catch(error => {
+        sendEmail(
+            email,
+            "Confirm your email",
+            `Для подтверждения email перейдите по ссылке: ${verificationLink}`
+        ).catch(error => {
             console.error("Email sending error:", error);
         });
 
@@ -300,6 +301,28 @@ app.post("/register", async (req, res) => {
         });
     }
 });
+
+async function sendEmail(to, subject, text) {
+    const message = [
+        `From: ${process.env.EMAIL_USER}`,
+        `To: ${to}`,
+        `Subject: ${subject}`,
+        "Content-Type: text/plain; charset=utf-8",
+        "",
+        text
+    ].join("\n");
+
+    const encodedMessage = Buffer
+        .from(message)
+        .toString("base64url");
+
+    await gmail.users.messages.send({
+        userId: "me",
+        requestBody: {
+            raw: encodedMessage
+        }
+    });
+}
 
 // Подтверждение email
 app.get("/verify", async (req, res) => {
