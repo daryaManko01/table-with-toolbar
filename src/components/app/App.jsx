@@ -29,6 +29,18 @@ function App() {
         sessionStorage.setItem("user", JSON.stringify(user));
     }
 
+    async function handleLogout() {
+        try {
+            await fetch(`${import.meta.env.VITE_API_URL}/logout`, {
+                method: "POST",
+                credentials: "include",
+            });
+        } finally {
+            setUser(null);
+            sessionStorage.removeItem("user");
+        }
+    }
+
     useEffect(() => {
         function handleLogout() {
             setUser(null);
@@ -44,7 +56,12 @@ function App() {
     }, [showNotification]);
 
     if (user !== null) {
-        return <UsersTable />;
+        return (
+            <Container fluid>
+                <Header onLogout={handleLogout} />
+                <UsersTable />
+            </Container>
+        );
     }
 
     return (

@@ -432,6 +432,20 @@ app.post("/login", async (req, res) => {
     }
 });
 
+app.post("/logout", (req, res) => {
+    req.session.destroy((error) => {
+        if (error) {
+            return res.status(500).json({
+                message: "Ошибка при выходе из системы"
+            });
+        }
+
+        res.clearCookie("connect.sid", { path: "/" });
+        res.status(200).json({ message: "Выход выполнен" });
+    });
+});
+
+
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
