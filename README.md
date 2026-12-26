@@ -29,7 +29,6 @@ A full-stack user management application built with React, Node.js, Express, and
 - Node.js
 - Express.js
 - PostgreSQL
-- `pg`
 - bcryptjs
 - express-session
 - Nodemailer
