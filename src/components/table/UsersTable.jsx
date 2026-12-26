@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import {useState} from 'react';
 import Container from 'react-bootstrap/Container';
 import Table from 'react-bootstrap/Table';
 import Form from 'react-bootstrap/Form';
@@ -7,7 +7,7 @@ import OverlayTrigger from 'react-bootstrap/OverlayTrigger';
 import Tooltip from 'react-bootstrap/Tooltip';
 import InputGroup from 'react-bootstrap/InputGroup';
 import useUsers from "../../hooks/useUsersState.jsx";
-import { useNotification } from "../../context/NotificationContext.jsx";
+import {useNotification} from "../../context/NotificationContext.jsx";
 
 // Формирование уникального ключа
 function getUniqIdValue(user) {
@@ -18,7 +18,7 @@ function UsersTable() {
     const [selectedIds, setSelectedIds] = useState([]);
     const [filter, setFilter] = useState('');
 
-    const { showNotification } = useNotification();
+    const {showNotification} = useNotification();
 
     const {
         blockUsers,
@@ -237,7 +237,7 @@ function UsersTable() {
                     </div>
 
                     {/* Поле фильтра */}
-                    <div style={{ maxWidth: '240px', width: '100%' }}>
+                    <div style={{maxWidth: '240px', width: '100%'}}>
                         <InputGroup size="sm">
 
                             <InputGroup.Text className="bg-white border-end-0 text-muted">
@@ -320,7 +320,13 @@ function UsersTable() {
 
                                     <td>
                                         <span className="text-muted text-nowrap">
-                                            {user.exactDate}
+                                            {new Date(user.exactDate).toLocaleString("ru-RU", {
+                                                day: "2-digit",
+                                                month: "2-digit",
+                                                year: "numeric",
+                                                hour: "2-digit",
+                                                minute: "2-digit",
+                                            })}
                                         </span>
                                     </td>
 
